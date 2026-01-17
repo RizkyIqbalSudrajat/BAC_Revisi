@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binus SafeLine - Riwayat Laporan</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #0088CC; 
+            --secondary: #264653;
+            --text-dark: #333;
+            --text-grey: #666;
+            --bg-light: #F8F9FA;
+            --white: #FFFFFF;
+            --sidebar-width: 260px;
+            
+            /* Warna Status */
+            --status-pending-bg: #FFF3CD; --status-pending-text: #856404; --status-pending-border: #ffc107;
+            --status-process-bg: #CCE5FF; --status-process-text: #004085; --status-process-border: #0088CC;
+            --status-done-bg: #D4EDDA; --status-done-text: #155724; --status-done-border: #28a745;
+            --status-reject-bg: #F8D7DA; --status-reject-text: #721C24; --status-reject-border: #dc3545;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg-light); display: flex; min-height: 100vh; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width); background: var(--white); padding: 30px 20px;
+            position: fixed; height: 100vh; border-right: 1px solid #eee; display: flex; flex-direction: column; z-index: 100;
+        }
+        .brand { margin-bottom: 40px; padding-left: 10px; }
+        .brand h2 { font-size: 1.5rem; color: #000; font-weight: bold; }
+        .brand span { font-size: 0.9rem; color: var(--text-grey); display: block; margin-top: 5px; }
+        .menu { display: flex; flex-direction: column; gap: 10px; }
+        .menu-item {
+            text-decoration: none; padding: 12px 20px; border-radius: 8px; color: var(--text-grey);
+            font-weight: 500; display: flex; align-items: center; gap: 15px; transition: all 0.3s ease; border: 1px solid transparent;
+        }
+        .menu-item i { width: 25px; text-align: center; display: inline-block; }
+        .menu-item:hover { background-color: #f0f8ff; color: var(--primary); padding-left: 25px; }
+        .menu-item.active { background-color: var(--primary); color: var(--white); box-shadow: 0 4px 10px rgba(0, 136, 204, 0.3); }
+        .logout-link { margin-top: auto; color: #E76F51; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { margin-left: var(--sidebar-width); flex: 1; padding: 40px; width: calc(100% - var(--sidebar-width)); }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .page-header h2 { color: var(--secondary); }
+
+        /* --- HISTORY LIST --- */
+        .history-list { display: flex; flex-direction: column; gap: 20px; }
+        .loading-state, .empty-state { text-align: center; padding: 40px; color: #888; }
+
+        .history-card {
+            background: var(--white); border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; 
+            transition: transform 0.2s; border-left: 5px solid transparent; overflow: hidden;
+        }
+        .history-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+
+        /* Status Styles */
+        .status-Diterima { border-left-color: var(--status-pending-border); }
+        .status-Diproses { border-left-color: var(--status-process-border); }
+        .status-Selesai { border-left-color: var(--status-done-border); }
+        .status-Ditolak { border-left-color: var(--status-reject-border); }
+
+        .bg-Diterima { background: var(--status-pending-bg); color: var(--status-pending-text); }
+        .bg-Diproses { background: var(--status-process-bg); color: var(--status-process-text); }
+        .bg-Selesai { background: var(--status-done-bg); color: var(--status-done-text); }
+        .bg-Ditolak { background: var(--status-reject-bg); color: var(--status-reject-text); }
+
+        /* Card Content */
+        .card-main { padding: 20px; display: flex; justify-content: space-between; align-items: flex-start; }
+        .card-left { display: flex; gap: 20px; align-items: center; flex: 1; }
+        .card-icon {
+            width: 50px; height: 50px; background: #f0f2f5; border-radius: 50%; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: var(--secondary);
+        }
+        .card-info h4 { margin-bottom: 5px; color: #333; font-size: 1.1rem; }
+        .card-info span { font-size: 0.9rem; color: #888; display: block; margin-bottom: 5px; }
+        .ticket-id { font-family: monospace; background: #eee; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; }
+
+        .card-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 15px; }
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; display: inline-block; }
+        
+        .btn-detail {
+            text-decoration: none; color: var(--primary); font-weight: 600; font-size: 0.9rem;
+            border: 1px solid var(--primary); padding: 8px 20px; border-radius: 20px; transition: 0.3s; 
+            cursor: pointer; background: white; white-space: nowrap; z-index: 10;
+        }
+        .btn-detail:hover { background: var(--primary); color: white; }
+
+        /* Catatan Admin Area */
+        .admin-note-box {
+            margin: 0 20px 15px 20px; padding: 15px; background: #fff8f8; 
+            border: 1px dashed #d9534f; border-radius: 8px;
+        }
+        .note-title { font-size: 0.85rem; font-weight: bold; color: #d9534f; margin-bottom: 5px; display: flex; align-items: center; gap: 8px;}
+        .note-content { font-size: 0.95rem; color: #333; line-height: 1.5; font-style: italic; }
+
+        /* History Dropdown */
+        .history-toggle-btn {
+            width: 100%; background: #f8f9fa; border: none; border-top: 1px solid #eee;
+            padding: 12px; color: var(--primary); font-weight: 600; font-size: 0.9rem;
+            cursor: pointer; transition: 0.2s; text-align: center;
+        }
+        .history-toggle-btn:hover { background: #e9ecef; }
+        
+        .card-history-section {
+            background: #f1fcfc; padding: 15px 20px; display: none;
+            border-top: 1px solid #eee; max-height: 250px; overflow-y: auto;
+        }
+        .history-item-card {
+            border-left: 3px solid var(--primary); padding-left: 15px; margin-bottom: 12px;
+        }
+        .history-date-card { font-size: 0.8rem; color: #888; font-weight: bold; margin-bottom: 3px; }
+        .history-desc-card { font-size: 0.9rem; color: #333; line-height: 1.4; }
+
+        .d-none { display: none !important; }
+
+        /* --- MODAL (POPUP) --- */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); backdrop-filter: blur(5px); }
+        .modal-content { background-color: #fefefe; margin: 5% auto; padding: 30px; border: 1px solid #888; width: 60%; max-width: 800px; border-radius: 12px; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.2); animation: slideIn 0.3s; }
+        @keyframes slideIn { from {transform: translateY(-50px); opacity: 0;} to {transform: translateY(0); opacity: 1;} }
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: #000; }
+        .detail-row { display: flex; border-bottom: 1px solid #eee; padding: 10px 0; }
+        .detail-label { font-weight: bold; width: 180px; color: #555; }
+        .detail-value { flex: 1; color: #333; }
+        .proof-img { max-width: 100%; max-height: 400px; border-radius: 8px; margin-top: 10px; border: 1px solid #ddd; }
+        .modal-header { margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 15px; }
+        .modal-header h3 { color: var(--primary); }
+
+        /* List Riwayat Modal */
+        .history-item-modal { background: #e0f2f1; padding: 10px; margin-bottom: 8px; border-radius: 6px; border-left: 4px solid var(--primary); }
+        .history-date-modal { font-weight: bold; font-size: 0.85rem; color: var(--primary); }
+        .history-desc-modal { font-size: 0.9rem; margin-top: 2px; }
+
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; width: 100%; }
+            .card-main { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .card-right { align-items: flex-start; text-align: left; width: 100%; flex-direction: row; justify-content: space-between; }
+            .modal-content { width: 90%; }
+            .detail-row { flex-direction: column; }
+            .detail-label { margin-bottom: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <h2>Binus SafeLine</h2>
+            <span>Semesta Apps</span>
+        </div>
+        <nav class="menu">
+            <a href="dashboard.html" class="menu-item"><i class="fas fa-th-large"></i> Dashboard</a>
+            <a href="laporan.html" class="menu-item"><i class="fas fa-edit"></i> Buat Laporan</a>
+            <a href="riwayatlaporan.html" class="menu-item active"><i class="fas fa-book"></i> Riwayat Laporan</a>
+            <a href="konselor.html" class="menu-item"><i class="fas fa-comments"></i> Chat Konselor</a>
+            <a href="edukasi.html" class="menu-item"><i class="fas fa-bullhorn"></i> Pusat Edukasi</a>
+            <a href="index.html" class="menu-item logout-link" onclick="localStorage.clear()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header">
+            <h2>Riwayat Laporan Anda</h2>
+        </div>
+
+        <div class="history-list" id="historyList">
+            <div class="loading-state">
+                <i class="fas fa-spinner fa-spin"></i> Memuat data...
+            </div>
+        </div>
+    </main>
+
+    <div id="reportModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            
+            <div class="modal-header">
+                <h3 id="modalJudul">Judul Laporan</h3>
+                <span id="modalTicket" class="ticket-id">#LP-000</span>
+                <span id="modalStatusBadge" class="badge">Status</span>
+            </div>
+
+            <div class="detail-row"><div class="detail-label">Tanggal</div><div class="detail-value" id="modalWaktu">-</div></div>
+            <div class="detail-row"><div class="detail-label">Kategori</div><div class="detail-value" id="modalKategori">-</div></div>
+            <div class="detail-row"><div class="detail-label">Tempat</div><div class="detail-value" id="modalTempat">-</div></div>
+            <div class="detail-row"><div class="detail-label">Pelapor</div><div class="detail-value" id="modalPelapor">-</div></div>
+            <div class="detail-row" style="flex-direction: column;">
+                <div class="detail-label" style="margin-bottom:5px;">Kronologi</div>
+                <div class="detail-value" id="modalDeskripsi" style="background:#f9f9f9; padding:10px; border-radius:5px;">-</div>
+            </div>
+
+            <div class="detail-row" style="flex-direction: column;">
+                <div class="detail-label" style="margin-bottom:5px; color:var(--primary);">Riwayat Penanganan</div>
+                <div id="modalHistoryList" class="history-list-modal">
+                    </div>
+            </div>
+
+            <div class="detail-row" style="flex-direction: column;" id="modalCatatanRow">
+                <div class="detail-label" style="margin-bottom:5px; color:#d9534f;">Catatan Admin</div>
+                <div class="detail-value" id="modalCatatan" style="background:#fff5f5; padding:10px; border-radius:5px; border:1px dashed #d9534f;">-</div>
+            </div>
+
+            <div class="detail-row" style="flex-direction: column; border:none;">
+                <div class="detail-label" style="margin-bottom:5px;">Bukti</div>
+                <div class="detail-value" id="modalBuktiContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8080/api";
+        let allReports = []; 
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            const nim = localStorage.getItem('userNim');
+            if (!nim) {
+                alert("Sesi habis. Silakan login kembali."); window.location.href = 'index.html'; return;
+            }
+
+            const listContainer = document.getElementById('historyList');
+
+            try {
+                const response = await fetch(`${API_URL}/laporan/history/${nim}`);
+                if (!response.ok) throw new Error("Gagal mengambil data");
+                const data = await response.json();
+                allReports = data; 
+
+                // KOSONGKAN CONTAINER DULU
+                listContainer.innerHTML = ''; 
+
+                if (data.length === 0) {
+                    listContainer.innerHTML = `<div class="empty-state"><p>Belum ada laporan yang Anda buat.</p><a href="lapor.html" style="color:var(--primary); font-weight:bold;">Buat Laporan Sekarang</a></div>`;
+                    return;
+                }
+
+                // BANGUN HTML STRING BESAR (Best Practice agar button berfungsi)
+                let htmlContent = '';
+
+                data.forEach((laporan, index) => {
+                    const dateStr = new Date(laporan.waktuKejadian).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                    const statusClass = `status-${laporan.status}`;
+                    const badgeClass = `bg-${laporan.status}`;
+                    
+                    // Icon logic
+                    let icon = 'fa-bullhorn';
+                    if (laporan.status === 'Diproses') icon = 'fa-user-secret';
+                    else if (laporan.status === 'Selesai') icon = 'fa-check-circle';
+                    else if (laporan.status === 'Ditolak') icon = 'fa-times-circle';
+
+                    // Catatan logic
+                    const showNote = (laporan.status === 'Selesai' || laporan.status === 'Ditolak') && laporan.catatan ? '' : 'd-none';
+
+                    htmlContent += `
+                        <div class="history-card ${statusClass}">
+                            <div class="card-main">
+                                <div class="card-left">
+                                    <div class="card-icon"><i class="fas ${icon}"></i></div>
+                                    <div class="card-info">
+                                        <h4>${laporan.judulLaporan || 'Tanpa Judul'}</h4> 
+                                        <span>
+                                            <span class="ticket-id">#LP-${laporan.id}</span> 
+                                            &bull; ${dateStr}
+                                        </span>
+                                        <small style="color:#666;">
+                                            Kategori: ${laporan.kategori} 
+                                            ${laporan.anonim ? '<i class="fas fa-user-secret" title="Anonim"></i>' : ''}
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="card-right">
+                                    <span class="badge ${badgeClass}">${laporan.status}</span>
+                                    <a href="detaillaporan.html?id=${laporan.id}" class="btn-detail">Lihat Detail</a>
+                                </div>
+                            </div>
+
+                            <div class="admin-note-box ${showNote}">
+                                <div class="note-title"><i class="fas fa-info-circle"></i> Catatan Admin:</div>
+                                <div class="note-content">"${laporan.catatan || '-'}"</div>
+                            </div>
+
+                            <button type="button" class="history-toggle-btn" onclick="toggleHistory(${laporan.id}, this)">
+                                Lihat Riwayat Proses &nbsp; <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div id="history-container-${laporan.id}" class="card-history-section">
+                                <div style="text-align:center; color:#888;"><i class="fas fa-spinner fa-spin"></i> Memuat...</div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // INJECT HTML SEKALI SAJA
+                listContainer.innerHTML = htmlContent;
+
+            } catch (error) {
+                console.error(error);
+                listContainer.innerHTML = `<div class="empty-state" style="color:red;">Gagal memuat data laporan.</div>`;
+            }
+        });
+
+        // --- FUNGSI TOGGLE HISTORY ---
+        async function toggleHistory(id, btn) {
+            const container = document.getElementById(`history-container-${id}`);
+            const icon = btn.querySelector('i');
+
+            if (container.style.display === 'none' || container.style.display === '') {
+                // BUKA
+                container.style.display = 'block';
+                icon.className = 'fas fa-chevron-up';
+                btn.style.background = '#e9ecef';
+                
+                try {
+                    const res = await fetch(`${API_URL}/laporan/${id}/progress`);
+                    if(res.ok) {
+                        const logs = await res.json();
+                        container.innerHTML = '';
+                        if(logs.length > 0) {
+                            logs.forEach(log => {
+                                const formattedDate = new Date(log.tanggal).toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long'});
+                                container.innerHTML += `
+                                    <div class="history-item-card">
+                                        <div class="history-date-card"><i class="far fa-calendar-alt"></i> ${formattedDate}</div>
+                                        <div class="history-desc-card">${log.deskripsi}</div>
+                                    </div>`;
+                            });
+                        } else { container.innerHTML = '<span style="color:#888; font-size:0.85rem; font-style:italic; text-align:center; display:block;">Belum ada riwayat proses.</span>'; }
+                    }
+                } catch(e) { container.innerHTML = '<span style="color:red; font-size:0.85rem;">Gagal memuat riwayat.</span>'; }
+            } else {
+                // TUTUP
+                container.style.display = 'none';
+                icon.className = 'fas fa-chevron-down';
+                btn.style.background = '#f8f9fa';
+            }
+        }
+
+        // --- FUNGSI MODAL DETAIL ---
+        async function openDetailModal(index) {
+            const report = allReports[index];
+            const fullDate = new Date(report.waktuKejadian).toLocaleDateString('id-ID', { dateStyle: 'full', timeStyle: 'short' });
+            
+            document.getElementById('modalJudul').innerText = report.judulLaporan || 'Laporan Tanpa Judul';
+            document.getElementById('modalTicket').innerText = "#LP-" + report.id;
+            
+            const badge = document.getElementById('modalStatusBadge');
+            badge.className = `badge bg-${report.status}`;
+            badge.innerText = report.status;
+
+            document.getElementById('modalWaktu').innerText = fullDate;
+            document.getElementById('modalKategori').innerText = report.kategori;
+            document.getElementById('modalTempat').innerText = report.tempatKejadian;
+            document.getElementById('modalDeskripsi').innerText = report.deskripsi;
+
+            if (report.anonim) {
+                document.getElementById('modalPelapor').innerHTML = '<i class="fas fa-user-secret"></i> <em>Dirahasiakan (Anonim)</em>';
+            } else {
+                document.getElementById('modalPelapor').innerText = `${report.namaPelapor} (${report.nimPelapor})`;
+            }
+
+            // Catatan
+            const catatanRow = document.getElementById('modalCatatanRow');
+            if (report.catatan) {
+                document.getElementById('modalCatatan').innerText = report.catatan;
+                catatanRow.style.display = 'flex';
+            } else {
+                catatanRow.style.display = 'none';
+            }
+
+            // Bukti
+            const buktiContainer = document.getElementById('modalBuktiContainer');
+            if (report.buktiFoto) {
+                const fileUrl = `${API_URL}/laporan/file/${report.buktiFoto}`;
+                buktiContainer.innerHTML = report.buktiFoto.endsWith('.pdf') 
+                    ? `<a href="${fileUrl}" target="_blank" style="color:#0088CC; font-weight:bold;">Buka Dokumen PDF</a>`
+                    : `<img src="${fileUrl}" class="proof-img" alt="Bukti Laporan">`;
+            } else {
+                buktiContainer.innerHTML = '<span style="color:#888;">Tidak ada bukti yang dilampirkan.</span>';
+            }
+
+            // Fetch Riwayat di Modal
+            const historyList = document.getElementById('modalHistoryList');
+            historyList.innerHTML = '<div style="text-align:center;"><i class="fas fa-spinner fa-spin"></i> Memuat...</div>';
+            try {
+                const res = await fetch(`${API_URL}/laporan/${report.id}/progress`);
+                if(res.ok) {
+                    const logs = await res.json();
+                    historyList.innerHTML = '';
+                    if(logs.length > 0) {
+                        logs.forEach(log => {
+                            historyList.innerHTML += `
+                                <div class="history-item-modal">
+                                    <div class="history-date-modal"><i class="far fa-calendar-alt"></i> ${new Date(log.tanggal).toLocaleDateString('id-ID')}</div>
+                                    <div class="history-desc-modal">${log.deskripsi}</div>
+                                </div>`;
+                        });
+                    } else { historyList.innerHTML = '<span style="color:#888; font-style:italic;">Belum ada riwayat proses.</span>'; }
+                }
+            } catch(e) { historyList.innerHTML = 'Gagal memuat riwayat.'; }
+
+            document.getElementById('reportModal').style.display = "block";
+        }
+
+        function closeModal() { document.getElementById('reportModal').style.display = "none"; }
+        window.onclick = function(e) { if (e.target == document.getElementById('reportModal')) closeModal(); }
+    </script>
+
+</body>
+</html>

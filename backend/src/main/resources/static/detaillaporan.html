@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Laporan - Binus SafeLine</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- CSS GLOBAL & SIDEBAR (Konsisten) --- */
+        :root {
+            --primary: #0088CC; 
+            --secondary: #264653;
+            --text-dark: #333;
+            --text-grey: #666;
+            --bg-light: #F8F9FA;
+            --white: #FFFFFF;
+            --sidebar-width: 260px;
+            
+            /* Status Colors */
+            --st-pending: #ffc107; --st-process: #0088CC; --st-done: #28a745; --st-reject: #dc3545;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg-light); display: flex; min-height: 100vh; }
+
+        /* --- SIDEBAR STYLE (SAMA PERSIS) --- */
+        .sidebar {
+            width: var(--sidebar-width); background: var(--white); padding: 30px 20px;
+            position: fixed; height: 100vh; border-right: 1px solid #eee; display: flex; flex-direction: column; z-index: 100;
+        }
+        .brand { margin-bottom: 40px; padding-left: 10px; }
+        .brand h2 { font-size: 1.5rem; color: #000; font-weight: bold; }
+        .brand span { font-size: 0.9rem; color: var(--text-grey); display: block; margin-top: 5px; }
+        .menu { display: flex; flex-direction: column; gap: 10px; }
+        .menu-item {
+            text-decoration: none; padding: 12px 20px; border-radius: 8px; color: var(--text-grey);
+            font-weight: 500; display: flex; align-items: center; gap: 15px; transition: all 0.3s ease; border: 1px solid transparent;
+        }
+        .menu-item i { width: 25px; text-align: center; display: inline-block; }
+        .menu-item:hover { background-color: #f0f8ff; color: var(--primary); padding-left: 25px; }
+        .menu-item.active { background-color: var(--primary); color: var(--white); box-shadow: 0 4px 10px rgba(0, 136, 204, 0.3); }
+        .logout-link { margin-top: auto; color: #E76F51; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { margin-left: var(--sidebar-width); flex: 1; padding: 40px; width: calc(100% - var(--sidebar-width)); }
+        
+        .top-bar { display: flex; align-items: center; gap: 15px; margin-bottom: 30px; }
+        .btn-back { text-decoration: none; color: #666; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: 0.3s; font-size: 1rem; }
+        .btn-back:hover { color: var(--primary); transform: translateX(-5px); }
+
+        /* Detail Card */
+        .detail-card { background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); overflow: hidden; }
+        .detail-header { padding: 30px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: flex-start; background: #fff; }
+        
+        .ticket-info h1 { font-size: 1.8rem; color: var(--secondary); margin-bottom: 10px; }
+        .ticket-meta { color: #888; font-size: 0.9rem; display: flex; gap: 15px; align-items: center; }
+        .ticket-tag { background: #eee; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-weight: bold; color: #333; }
+
+        .status-badge { padding: 8px 20px; border-radius: 30px; font-weight: bold; color: white; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .bg-Diterima { background: var(--st-pending); color: #554400; }
+        .bg-Diproses { background: var(--st-process); }
+        .bg-Selesai { background: var(--st-done); }
+        .bg-Ditolak { background: var(--st-reject); }
+
+        .detail-body { padding: 30px; display: grid; grid-template-columns: 2fr 1fr; gap: 40px; }
+
+        /* Left Column */
+        .info-group { margin-bottom: 25px; }
+        .info-label { font-size: 0.85rem; font-weight: bold; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+        .info-text { font-size: 1rem; color: #333; line-height: 1.6; }
+        .description-box { background: #f9f9f9; padding: 20px; border-radius: 8px; border-left: 4px solid var(--primary); }
+
+        /* Evidence */
+        .evidence-box img, .evidence-box video { max-width: 100%; border-radius: 8px; border: 1px solid #ddd; margin-top: 10px; }
+        .btn-download { display: inline-block; margin-top: 10px; padding: 8px 15px; background: var(--secondary); color: white; text-decoration: none; border-radius: 5px; font-size: 0.9rem; }
+
+        /* Right Column (History & Notes) */
+        .sidebar-section { background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #eee; }
+        .sidebar-title { font-size: 1.1rem; font-weight: bold; color: var(--secondary); margin-bottom: 15px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+
+        /* Timeline Style */
+        .timeline { position: relative; padding-left: 20px; border-left: 2px solid #ddd; }
+        .timeline-item { position: relative; margin-bottom: 20px; }
+        .timeline-item::before { content: ''; position: absolute; left: -26px; top: 0; width: 10px; height: 10px; background: var(--primary); border-radius: 50%; border: 3px solid white; box-shadow: 0 0 0 1px #ddd; }
+        .timeline-date { font-size: 0.8rem; color: #888; font-weight: bold; }
+        .timeline-desc { font-size: 0.9rem; color: #333; margin-top: 3px; }
+
+        /* Admin Note */
+        .admin-note { background: #fff5f5; border: 1px dashed var(--st-reject); padding: 15px; border-radius: 8px; }
+        .admin-note h4 { color: var(--st-reject); margin-bottom: 5px; font-size: 0.95rem; }
+        .admin-note p { font-size: 0.9rem; color: #333; }
+
+        .loading { text-align: center; font-size: 1.2rem; color: #888; margin-top: 50px; }
+
+        @media (max-width: 900px) {
+            .detail-body { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <h2>Binus SafeLine</h2>
+            <span>Semesta Apps</span>
+        </div>
+        <nav class="menu">
+            <a href="dashboard.html" class="menu-item"><i class="fas fa-th-large"></i> Dashboard</a>
+            <a href="lapor.html" class="menu-item"><i class="fas fa-edit"></i> Buat Laporan</a>
+            <a href="riwayatlaporan.html" class="menu-item active"><i class="fas fa-book"></i> Riwayat Laporan</a>
+            <a href="konselor.html" class="menu-item"><i class="fas fa-comments"></i> Chat Konselor</a>
+            <a href="edukasi.html" class="menu-item"><i class="fas fa-bullhorn"></i> Pusat Edukasi</a>
+            <a href="index.html" class="menu-item logout-link" onclick="localStorage.clear()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-bar">
+            <a href="riwayatlaporan.html" class="btn-back"><i class="fas fa-arrow-left"></i> Kembali ke Riwayat</a>
+        </div>
+
+        <div id="loading" class="loading"><i class="fas fa-spinner fa-spin"></i> Memuat Detail Laporan...</div>
+
+        <div id="contentArea" class="detail-card" style="display: none;">
+            <div class="detail-header">
+                <div class="ticket-info">
+                    <h1 id="detJudul">Judul Laporan</h1>
+                    <div class="ticket-meta">
+                        <span class="ticket-tag" id="detTicket">#LP-000</span>
+                        <span><i class="far fa-calendar-alt"></i> <span id="detWaktu">-</span></span>
+                        <span><i class="fas fa-map-marker-alt"></i> <span id="detTempat">-</span></span>
+                    </div>
+                </div>
+                <div id="detStatus" class="status-badge bg-Diproses">Diproses</div>
+            </div>
+
+            <div class="detail-body">
+                <div class="left-col">
+                    <div class="info-group">
+                        <div class="info-label">Pelapor</div>
+                        <div class="info-text" id="detPelapor">-</div>
+                    </div>
+
+                    <div class="info-group">
+                        <div class="info-label">Kategori Masalah</div>
+                        <div class="info-text" id="detKategori">-</div>
+                    </div>
+
+                    <div class="info-group">
+                        <div class="info-label">Kronologi / Deskripsi</div>
+                        <div class="description-box">
+                            <p class="info-text" id="detDeskripsi" style="white-space: pre-line;">-</p>
+                        </div>
+                    </div>
+
+                    <div class="info-group">
+                        <div class="info-label">Bukti Lampiran</div>
+                        <div class="evidence-box" id="detBukti">
+                            </div>
+                    </div>
+                </div>
+
+                <div class="right-col">
+                    
+                    <div id="adminNoteBox" class="sidebar-section admin-note" style="display: none;">
+                        <h4><i class="fas fa-exclamation-circle"></i> Catatan Admin</h4>
+                        <p id="detCatatan">-</p>
+                    </div>
+
+                    <div class="sidebar-section">
+                        <div class="sidebar-title">Riwayat Penanganan</div>
+                        <div class="timeline" id="timelineList">
+                            <div style="color:#888; font-style:italic;">Belum ada riwayat.</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API_URL = "http://localhost:8080/api";
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            // 1. Ambil ID dari URL (?id=123)
+            const urlParams = new URLSearchParams(window.location.search);
+            const id = urlParams.get('id');
+
+            if (!id) {
+                alert("Laporan tidak ditemukan!");
+                window.location.href = 'riwayatlaporan.html';
+                return;
+            }
+
+            await loadDetail(id);
+            await loadHistory(id);
+        });
+
+        async function loadDetail(id) {
+            try {
+                const response = await fetch(`${API_URL}/laporan/${id}`);
+                if (!response.ok) throw new Error("Gagal load detail");
+                
+                const data = await response.json();
+                
+                // Render Data Utama
+                document.getElementById('detJudul').innerText = data.judulLaporan || 'Tanpa Judul';
+                document.getElementById('detTicket').innerText = "#LP-" + data.id;
+                
+                // Format Tanggal
+                const dateObj = new Date(data.waktuKejadian);
+                document.getElementById('detWaktu').innerText = dateObj.toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' });
+                
+                document.getElementById('detTempat').innerText = data.tempatKejadian;
+                document.getElementById('detKategori').innerText = data.kategori;
+                document.getElementById('detDeskripsi').innerText = data.deskripsi;
+
+                // Pelapor (Cek Anonim)
+                if (data.anonim) {
+                    document.getElementById('detPelapor').innerHTML = '<i class="fas fa-user-secret"></i> Identitas Dirahasiakan (Anonim)';
+                } else {
+                    document.getElementById('detPelapor').innerText = `${data.namaPelapor} (${data.nimPelapor}) - ${data.programStudi}`;
+                }
+
+                // Status Badge
+                const badge = document.getElementById('detStatus');
+                badge.innerText = data.status;
+                badge.className = `status-badge bg-${data.status}`;
+
+                // Catatan Admin
+                if (data.catatan) {
+                    document.getElementById('detCatatan').innerText = data.catatan;
+                    document.getElementById('adminNoteBox').style.display = 'block';
+                }
+
+                // Bukti
+                const buktiDiv = document.getElementById('detBukti');
+                if (data.buktiFoto) {
+                    const fileUrl = `${API_URL}/laporan/file/${data.buktiFoto}`;
+                    if(data.buktiFoto.endsWith('.mp4') || data.buktiFoto.endsWith('.avi')) {
+                        buktiDiv.innerHTML = `
+                            <video controls><source src="${fileUrl}" type="video/mp4"></video>
+                            <br><a href="${fileUrl}" target="_blank" class="btn-download">Download Video</a>`;
+                    } else if(data.buktiFoto.endsWith('.pdf')) {
+                        buktiDiv.innerHTML = `<a href="${fileUrl}" target="_blank" class="btn-download"><i class="fas fa-file-pdf"></i> Lihat Dokumen PDF</a>`;
+                    } else {
+                        buktiDiv.innerHTML = `<img src="${fileUrl}" alt="Bukti">`;
+                    }
+                } else {
+                    buktiDiv.innerHTML = '<span style="color:#888;">Tidak ada bukti dilampirkan.</span>';
+                }
+
+                // Tampilkan konten, sembunyikan loading
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('contentArea').style.display = 'block';
+
+            } catch (error) {
+                console.error(error);
+                alert("Gagal memuat detail laporan.");
+            }
+        }
+
+        async function loadHistory(id) {
+            try {
+                const response = await fetch(`${API_URL}/laporan/${id}/progress`);
+                if (response.ok) {
+                    const logs = await response.json();
+                    const timeline = document.getElementById('timelineList');
+                    
+                    if (logs.length > 0) {
+                        timeline.innerHTML = ''; // Clear default text
+                        logs.forEach(log => {
+                            const dateStr = new Date(log.tanggal).toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
+                            timeline.innerHTML += `
+                                <div class="timeline-item">
+                                    <div class="timeline-date">${dateStr}</div>
+                                    <div class="timeline-desc">${log.deskripsi}</div>
+                                </div>
+                            `;
+                        });
+                    }
+                }
+            } catch (e) {
+                console.error("Gagal load history");
+            }
+        }
+    </script>
+</body>
+</html>

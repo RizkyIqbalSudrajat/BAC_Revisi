@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BAC Admin - Daftar Laporan</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #264653; 
+            --accent: #2A9D8F;
+            --warning: #E9C46A;
+            --danger: #E76F51;
+            --bg-light: #F4F7F6;
+            --white: #FFFFFF;
+            --sidebar-width: 260px;
+            --radius: 8px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg-light); display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { width: var(--sidebar-width); background: var(--primary); color: white; padding: 30px 20px; position: fixed; height: 100vh; display: flex; flex-direction: column; z-index: 100; }
+        .brand { margin-bottom: 40px; padding-left: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; }
+        .brand h2 { font-size: 1.5rem; font-weight: bold; color: var(--accent); }
+        .menu { display: flex; flex-direction: column; gap: 10px; }
+        .menu-item { text-decoration: none; padding: 12px 20px; border-radius: 8px; color: #ccc; font-weight: 500; display: flex; align-items: center; gap: 15px; transition: 0.3s; }
+        .menu-item:hover, .menu-item.active { background-color: rgba(255,255,255,0.1); color: white; border-left: 4px solid var(--accent); }
+        .logout-link { margin-top: auto; color: var(--danger) !important; }
+
+        /* Main Content */
+        .main-content { margin-left: var(--sidebar-width); flex: 1; padding: 40px; width: calc(100% - var(--sidebar-width)); }
+
+        /* Search */
+        .search-container { display: flex; gap: 10px; margin-bottom: 30px; background: white; padding: 15px; border-radius: var(--radius); box-shadow: 0 2px 5px rgba(0,0,0,0.05); align-items: center; }
+        .search-input { flex: 1; border: none; outline: none; font-size: 1rem; padding: 5px; }
+        .filter-select { padding: 10px 15px; border: 1px solid #ddd; border-radius: 5px; cursor: pointer; background: #f9f9f9; }
+
+        /* Grid & Card */
+        .report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; align-items: start; }
+        
+        .report-card { 
+            background: white; border-radius: var(--radius); 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); position: relative; 
+            border-top: 5px solid #ccc; transition: 0.3s; display: flex; flex-direction: column; 
+            overflow: hidden; 
+        }
+        .report-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+
+        .status-diterima { border-top-color: var(--warning); }
+        .status-diproses { border-top-color: var(--accent); }
+        .status-selesai { border-top-color: var(--primary); }
+        .status-ditolak { border-top-color: var(--danger); }
+
+        .card-inner { padding: 20px 20px 0 20px; }
+        .card-header { display: flex; justify-content: space-between; margin-bottom: 15px; }
+        .ticket-id { font-weight: bold; background: #eee; padding: 2px 8px; border-radius: 4px; font-size: 0.85rem; }
+        
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; color: white; font-weight: bold; }
+        .badge-diterima { background: var(--warning); color: #333; }
+        .badge-diproses { background: var(--accent); }
+        .badge-selesai { background: var(--primary); }
+        .badge-ditolak { background: var(--danger); }
+
+        .card-body h3 { font-size: 1.1rem; color: var(--primary); margin-bottom: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .card-meta { font-size: 0.9rem; color: #666; display: block; margin-bottom: 10px; }
+        .card-desc { font-size: 0.9rem; color: #555; line-height: 1.5; margin-bottom: 20px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+        .card-footer { display: flex; flex-direction: column; gap: 15px; border-top: 1px solid #eee; padding: 15px 0 15px 0; margin-top: auto; }
+        .action-row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+
+        /* PERBAIKAN TOMBOL DETAIL */
+        .btn-detail { 
+            text-decoration: none; font-size: 0.9rem; padding: 8px 15px; font-weight: 600;
+            border-radius: 4px; border: 1px solid var(--primary); color: var(--primary); 
+            background: white; transition: 0.2s; cursor: pointer; display: inline-block; z-index: 10;
+        }
+        .btn-detail:hover { background: var(--primary); color: white; }
+
+        .status-select-sm { padding: 8px; border-radius: 4px; border: 1px solid #ddd; font-size: 0.85rem; cursor: pointer; max-width: 130px; }
+
+        .btn-add-action { height: 34px; width: 34px; border-radius: 5px; border: none; background: var(--accent); color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1rem; margin-left: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-add-action:hover { background: #21867a; transform: translateY(-2px); }
+
+        .note-section { width: 100%; padding: 10px; background: #f9f9f9; border-radius: 8px; border: 1px dashed #ccc; }
+        .note-input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; font-size: 0.9rem; margin-bottom: 5px; resize: vertical; min-height: 60px; box-sizing: border-box; } /* Tambah box-sizing */
+        .btn-save-note { background: #666; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 0.8rem; cursor: pointer; float: right; }
+        .btn-save-note:hover { background: #444; }
+
+        .history-toggle-btn { width: 100%; background: #f8f9fa; border: none; border-top: 1px solid #eee; padding: 12px; color: var(--primary); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: 0.2s; text-align: center; }
+        .history-toggle-btn:hover { background: #e9ecef; }
+        .card-history-section { background: #f1fcfc; padding: 15px 20px; display: none; border-top: 1px solid #eee; max-height: 200px; overflow-y: auto; }
+        .history-item-card { border-left: 3px solid var(--accent); padding-left: 10px; margin-bottom: 10px; }
+        .history-date-card { font-size: 0.75rem; color: #888; font-weight: bold; margin-bottom: 2px; }
+        .history-desc-card { font-size: 0.85rem; color: #333; line-height: 1.3; }
+
+        .d-none { display: none !important; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); backdrop-filter: blur(5px); }
+        .modal-content { background-color: #fefefe; margin: 5% auto; padding: 30px; border: 1px solid #888; width: 60%; max-width: 800px; border-radius: 12px; position: relative; }
+        .close { float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .detail-row { display: flex; border-bottom: 1px solid #eee; padding: 10px 0; }
+        .detail-label { font-weight: bold; width: 180px; color: #555; }
+        .detail-value { flex: 1; color: #333; }
+        .proof-img { max-width: 100%; max-height: 400px; border-radius: 8px; margin-top: 10px; }
+        #progressModal .modal-content { width: 400px; }
+
+        .loading-state, .empty-state { text-align: center; width: 100%; padding: 40px; color: #888; grid-column: 1 / -1; }
+
+        @media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-left: 0; } .modal-content { width: 90%; } .detail-row { flex-direction: column; } }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand"><h2>BAC ADMIN</h2><span>Panel Pengelola</span></div>
+        <nav class="menu">
+            <a href="dashboardadmin.html" class="menu-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <a href="laporan.html" class="menu-item active"><i class="fas fa-inbox"></i> Laporan Masuk</a>
+            <a href="daftarmahasiswa.html" class="menu-item"><i class="fas fa-users"></i> Data Mahasiswa</a>
+            <a href="konsultan.html" class="menu-item"><i class="fas fa-user-md"></i> Konsultan</a>
+            <a href="../index.html" class="menu-item logout-link" onclick="localStorage.clear()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <h2 style="margin-bottom:20px; color:#264653;">Daftar Semua Laporan</h2>
+
+        <div class="search-container">
+            <input type="text" id="searchInput" class="search-input" placeholder="Cari ID, Pelapor, atau Kategori...">
+            <select id="statusFilter" class="filter-select">
+                <option value="">Semua Status</option>
+                <option value="Diterima">🟡 Diterima</option>
+                <option value="Diproses">🔵 Diproses</option>
+                <option value="Selesai">🟢 Selesai</option>
+                <option value="Ditolak">🔴 Ditolak</option>
+            </select>
+        </div>
+
+        <div class="report-grid" id="reportGrid">
+            <div class="loading-state"><i class="fas fa-spinner fa-spin"></i> Memuat data...</div>
+        </div>
+    </main>
+
+    <div id="progressModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeProgressModal()">&times;</span>
+            <h3 style="color:var(--accent); margin-bottom:20px;">Tambah Riwayat Proses</h3>
+            <input type="hidden" id="progressReportId">
+            <label style="display:block; margin-bottom:5px; font-weight:bold;">Tanggal:</label>
+            <input type="date" id="progressDate" style="width:100%; padding:10px; margin-bottom:15px; border:1px solid #ddd; border-radius:5px;">
+            <label style="display:block; margin-bottom:5px; font-weight:bold;">Deskripsi:</label>
+            <textarea id="progressDesc" rows="4" style="width:100%; padding:10px; margin-bottom:20px; border:1px solid #ddd; border-radius:5px;" placeholder="Kegiatan..."></textarea>
+            <button onclick="submitProgress()" style="width:100%; padding:10px; background:var(--accent); color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">Simpan</button>
+        </div>
+    </div>
+
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeDetailModal()">&times;</span>
+            <div class="modal-header">
+                <h3 id="modalJudul">Judul Laporan</h3>
+                <span id="modalTicket" style="background:#eee; padding:2px 8px; border-radius:4px; font-family:monospace; margin-right: 10px;">#LP-000</span>
+                <span id="modalStatus" class="badge">Status</span>
+            </div>
+            
+            <div class="detail-row"><div class="detail-label">Tanggal</div><div class="detail-value" id="modalWaktu">-</div></div>
+            <div class="detail-row"><div class="detail-label">Kategori</div><div class="detail-value" id="modalKategori">-</div></div>
+            <div class="detail-row"><div class="detail-label">Tempat</div><div class="detail-value" id="modalTempat">-</div></div>
+            <div class="detail-row"><div class="detail-label">Pelapor</div><div class="detail-value" id="modalPelapor">-</div></div>
+            <div class="detail-row" style="flex-direction:column;">
+                <div class="detail-label">Kronologi</div>
+                <div class="detail-value" id="modalDeskripsi" style="background:#f9f9f9; padding:10px; border-radius:5px;">-</div>
+            </div>
+            <div class="detail-row" style="flex-direction:column; border:none;">
+                <div class="detail-label">Bukti</div>
+                <div class="detail-value" id="modalBuktiContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8080/api";
+        let allReports = []; 
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            if (localStorage.getItem('userRole') !== 'ADMIN') {
+                alert("Akses Ditolak!"); window.location.href = '../index.html'; return;
+            }
+            loadReports();
+        });
+
+        async function loadReports() {
+            try {
+                const response = await fetch(`${API_URL}/laporan/all`);
+                if (!response.ok) throw new Error("Gagal");
+                allReports = await response.json();
+                applyFilters();
+            } catch (error) {
+                document.getElementById('reportGrid').innerHTML = `<div class="empty-state">Gagal memuat data.</div>`;
+            }
+        }
+
+        // FUNGSI HELPER: Cek Status untuk Dropdown
+        function isSelected(currentStatus, optionValue) {
+            return (currentStatus && currentStatus.toLowerCase() === optionValue.toLowerCase()) ? 'selected' : '';
+        }
+
+        function renderGrid(reports) {
+            const grid = document.getElementById('reportGrid');
+            grid.innerHTML = '';
+            if (reports.length === 0) { grid.innerHTML = `<div class="empty-state">Tidak ada laporan.</div>`; return; }
+
+            reports.forEach(report => {
+                const dateStr = new Date(report.waktuKejadian).toLocaleDateString('id-ID');
+                const statusLower = report.status.toLowerCase();
+                const pelaporName = report.anonim ? "Anonim" : report.namaPelapor;
+                
+                let badgeClass = 'badge-diterima';
+                if(statusLower === 'diproses') badgeClass = 'badge-diproses';
+                else if(statusLower === 'selesai') badgeClass = 'badge-selesai';
+                else if(statusLower === 'ditolak') badgeClass = 'badge-ditolak';
+
+                const showPlus = report.status === 'Diproses' ? '' : 'd-none';
+                const showNote = (report.status === 'Selesai' || report.status === 'Ditolak') ? '' : 'd-none';
+
+                const html = `
+                    <div class="report-card status-${statusLower}" id="card-${report.id}">
+                        <div class="card-inner">
+                            <div class="card-header">
+                                <span class="ticket-id">#LP-${report.id}</span>
+                                <span class="badge ${badgeClass}">${report.status}</span>
+                            </div>
+                            <div class="card-body">
+                                <h3>${report.judulLaporan || 'Tanpa Judul'}</h3>
+                                <span class="card-meta"><i class="fas fa-user"></i> ${pelaporName} | ${dateStr}</span>
+                                <p class="card-desc">${report.deskripsi}</p>
+                            </div>
+                            
+                            <div class="card-footer">
+                                <div class="action-row">
+                                    <button class="btn-detail" type="button" onclick="showDetailById(${report.id})">Detail</button>
+                                    
+                                    <div style="display:flex; align-items:center;">
+                                        <select class="status-select-sm" onchange="updateStatus(${report.id}, this)">
+                                            <option value="Diterima" ${isSelected(report.status, 'Diterima')}>Diterima</option>
+                                            <option value="Diproses" ${isSelected(report.status, 'Diproses')}>Diproses</option>
+                                            <option value="Selesai" ${isSelected(report.status, 'Selesai')}>Selesai</option>
+                                            <option value="Ditolak" ${isSelected(report.status, 'Ditolak')}>Ditolak</option>
+                                        </select>
+
+                                        <button class="btn-add-action ${showPlus}" id="btn-plus-${report.id}" onclick="openProgressModal(${report.id})" title="Tambah Catatan Progress">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="note-wrapper-${report.id}" class="note-section ${showNote}">
+                                    <label style="font-size:0.8rem; font-weight:bold; color:#666;">Catatan Akhir:</label>
+                                    <textarea id="note-input-${report.id}" class="note-input" placeholder="Tulis alasan/solusi...">${report.catatan || ''}</textarea>
+                                    <button class="btn-save-note" onclick="saveNote(${report.id})"><i class="fas fa-save"></i> Simpan</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button class="history-toggle-btn" onclick="toggleHistory(${report.id}, this)">
+                            Lihat Riwayat Proses &nbsp; <i class="fas fa-chevron-down"></i>
+                        </button>
+
+                        <div id="history-container-${report.id}" class="card-history-section">
+                            <div style="text-align:center; color:#888;"><i class="fas fa-spinner fa-spin"></i> Memuat...</div>
+                        </div>
+                    </div>`;
+                grid.innerHTML += html;
+            });
+        }
+
+        // --- FILTER FUNCTION ---
+        function applyFilters() {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            const status = document.getElementById('statusFilter').value;
+            const filtered = allReports.filter(r => 
+                (status === "" || r.status === status) &&
+                ((r.judulLaporan && r.judulLaporan.toLowerCase().includes(term)) || r.namaPelapor.toLowerCase().includes(term) || r.id.toString().includes(term))
+            );
+            renderGrid(filtered);
+        }
+        document.getElementById('searchInput').addEventListener('keyup', applyFilters);
+        document.getElementById('statusFilter').addEventListener('change', applyFilters);
+
+        // --- UPDATE STATUS (AUTO REFRESH) ---
+        async function updateStatus(id, select) {
+            const newStatus = select.value;
+            select.disabled = true;
+
+            try {
+                const res = await fetch(`${API_URL}/laporan/update-status/${id}`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                if (res.ok) {
+                    alert(`Status diperbarui ke: ${newStatus}`);
+                    // Reload data agar badge dan dropdown sinkron
+                    loadReports(); 
+                } else {
+                    alert("Gagal update status.");
+                    select.disabled = false; // Enable kembali jika gagal
+                }
+            } catch(e) { 
+                alert("Error koneksi"); 
+                select.disabled = false;
+            } 
+        }
+
+        // --- SAVE NOTE ---
+        async function saveNote(id) {
+            const note = document.getElementById(`note-input-${id}`).value;
+            try {
+                const response = await fetch(`${API_URL}/laporan/update-catatan/${id}`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ catatan: note })
+                });
+                if (response.ok) { alert("Catatan disimpan!"); }
+            } catch (e) { alert("Terjadi kesalahan."); }
+        }
+
+        // --- PROGRESS LOGIC ---
+        function openProgressModal(id) {
+            document.getElementById('progressReportId').value = id;
+            document.getElementById('progressDate').valueAsDate = new Date();
+            document.getElementById('progressDesc').value = '';
+            document.getElementById('progressModal').style.display = 'block';
+        }
+        function closeProgressModal() { document.getElementById('progressModal').style.display = 'none'; }
+
+        async function submitProgress() {
+            const id = document.getElementById('progressReportId').value;
+            const date = document.getElementById('progressDate').value;
+            const desc = document.getElementById('progressDesc').value;
+            if(!date || !desc) { alert("Harap isi semua field!"); return; }
+
+            try {
+                const response = await fetch(`${API_URL}/laporan/${id}/add-progress`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tanggal: date, deskripsi: desc })
+                });
+                if (response.ok) {
+                    alert("Progress berhasil ditambahkan!");
+                    closeProgressModal();
+                    // Refresh history if open
+                    const container = document.getElementById(`history-container-${id}`);
+                    if(container.style.display === 'block') fetchAndRenderHistory(id, container);
+                }
+            } catch (e) { alert("Error koneksi server."); }
+        }
+
+        // --- HISTORY TOGGLE ---
+        async function toggleHistory(id, btn) {
+            const container = document.getElementById(`history-container-${id}`);
+            const icon = btn.querySelector('i');
+
+            if (container.style.display === 'none' || container.style.display === '') {
+                container.style.display = 'block';
+                icon.className = 'fas fa-chevron-up';
+                btn.style.background = '#e9ecef';
+                await fetchAndRenderHistory(id, container);
+            } else {
+                container.style.display = 'none';
+                icon.className = 'fas fa-chevron-down';
+                btn.style.background = '#f8f9fa';
+            }
+        }
+
+        async function fetchAndRenderHistory(id, container) {
+            try {
+                const res = await fetch(`${API_URL}/laporan/${id}/progress`);
+                if(res.ok) {
+                    const logs = await res.json();
+                    container.innerHTML = '';
+                    if(logs.length > 0) {
+                        logs.forEach(log => {
+                            container.innerHTML += `
+                                <div class="history-item-card">
+                                    <div class="history-date-card"><i class="far fa-calendar-alt"></i> ${new Date(log.tanggal).toLocaleDateString('id-ID')}</div>
+                                    <div class="history-desc-card">${log.deskripsi}</div>
+                                </div>`;
+                        });
+                    } else {
+                        container.innerHTML = '<span style="color:#888; font-size:0.85rem; font-style:italic;">Belum ada riwayat proses.</span>';
+                    }
+                }
+            } catch(e) { container.innerHTML = '<span style="color:red; font-size:0.85rem;">Gagal memuat riwayat.</span>'; }
+        }
+
+        // --- DETAIL MODAL ---
+        function showDetailById(id) {
+            const report = allReports.find(r => r.id === id);
+            if(!report) return;
+
+            document.getElementById('modalJudul').innerText = report.judulLaporan || 'Tanpa Judul';
+            document.getElementById('modalTicket').innerText = "#LP-" + report.id;
+            document.getElementById('modalWaktu').innerText = new Date(report.waktuKejadian).toLocaleDateString('id-ID');
+            document.getElementById('modalKategori').innerText = report.kategori;
+            document.getElementById('modalTempat').innerText = report.tempatKejadian;
+            document.getElementById('modalDeskripsi').innerText = report.deskripsi;
+            document.getElementById('modalPelapor').innerText = report.anonim ? "Dirahasiakan (Anonim)" : `${report.namaPelapor} (${report.nimPelapor})`;
+
+            const statusEl = document.getElementById('modalStatus');
+            statusEl.innerText = report.status;
+            statusEl.className = `badge badge-${report.status.toLowerCase()}`;
+
+            const buktiContainer = document.getElementById('modalBuktiContainer');
+            if (report.buktiFoto) {
+                const fileUrl = `${API_URL}/laporan/file/${report.buktiFoto}`;
+                buktiContainer.innerHTML = report.buktiFoto.endsWith('.pdf') 
+                    ? `<a href="${fileUrl}" target="_blank" class="btn-detail">Buka PDF</a>`
+                    : `<img src="${fileUrl}" class="proof-img">`;
+            } else {
+                buktiContainer.innerHTML = '<span style="color:#888;">Tidak ada bukti.</span>';
+            }
+
+            document.getElementById('detailModal').style.display = "block";
+        }
+
+        function closeDetailModal() { document.getElementById('detailModal').style.display = "none"; }
+        window.onclick = function(e) { 
+            if (e.target == document.getElementById('detailModal')) closeDetailModal();
+            if (e.target == document.getElementById('progressModal')) closeProgressModal();
+        }
+    </script>
+</body>
+</html>
